@@ -1,0 +1,10 @@
+{% if !promo_price.is_empty() || !price.is_empty() %}
+<p class="price">
+    {% if !promo_price.is_empty() %}
+        {% if !price.is_empty() %}<del>{{ price }}</del>{% endif %}
+        <strong>{{ promo_price }}</strong>
+    {% else %}
+        <strong>{{ price }}</strong>
+    {% endif %}
+</p>
+{% endif %}

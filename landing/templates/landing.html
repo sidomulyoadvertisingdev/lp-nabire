@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="id">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ seo_title }}</title>
+    <meta name="description" content="{{ seo_description }}">
+    <meta name="robots" content="{% if indexable %}index,follow{% else %}noindex,nofollow{% endif %}">
+    <meta property="og:title" content="{{ seo_title }}">
+    <meta property="og:description" content="{{ seo_description }}">
+    {% if !share_image.is_empty() %}<meta property="og:image" content="{{ share_image }}">{% endif %}
+    <style>{{ self.styles()|safe }}</style>
+</head>
+<body style="--theme: {{ color }}">
+{% let catalog_anchor = self.anchor("catalog") %}
+{% let location_anchor = self.anchor("location") %}
+{% let faq_anchor = self.anchor("faq") %}
+{% let testimonial_anchor = self.anchor("testimonial") %}
+<header class="site-header">
+    <div class="masthead frame">
+        <a href="#atas" class="brand">
+            {% if logo_wordmark && !logo.is_empty() %}
+                <img class="brand-name" src="{{ logo }}" alt="{{ brand }}" width="2172" height="724">
+            {% else %}
+                {% if !logo.is_empty() %}<img src="{{ logo }}" alt="">{% endif %}
+                <span>{{ brand }}</span>
+            {% endif %}
+        </a>
+        {% if (catalog_anchor > 0 && !catalog.is_empty()) || location_anchor > 0 || faq_anchor > 0 || testimonial_anchor > 0 %}
+        <nav aria-label="Menu halaman">
+            {% if catalog_anchor > 0 && !catalog.is_empty() %}<a href="#blok-{{ catalog_anchor }}">Produk</a>{% endif %}
+            {% if testimonial_anchor > 0 %}<a href="#blok-{{ testimonial_anchor }}">Testimoni</a>{% endif %}
+            {% if faq_anchor > 0 %}<a href="#blok-{{ faq_anchor }}">FAQ</a>{% endif %}
+            {% if location_anchor > 0 %}<a href="#blok-{{ location_anchor }}">Lokasi</a>{% endif %}
+        </nav>
+        {% endif %}
+        {% if !whatsapp_url.is_empty() %}<a class="button button-small" href="{{ whatsapp_url }}">{% include "whatsapp-icon.html" %} {{ cta_label }}</a>{% endif %}
+    </div>
+</header>
+{% if !notice.is_empty() %}<p class="notice frame">{{ notice }}</p>{% endif %}
+
+<main id="atas" class="frame">
+    {% if self.anchor("hero") == 0 %}
+        <div class="section"><h1>{{ title }}</h1></div>
+    {% endif %}
+    {% for block in blocks %}
+        {% match block.kind.as_str() %}
+        {% when "hero" %}
+        <section class="hero{% if hero_image.is_empty() %} no-photo{% endif %}" id="blok-{{ loop.index }}">
+            <div class="hero-copy">
+                <h1>{{ block.heading.as_deref().unwrap_or(title) }}</h1>
+                <p class="copy">{{ block.body.as_deref().unwrap_or(subtitle) }}</p>
+                {% include "price.html" %}
+                <div class="hero-actions">
+                    {% if !whatsapp_url.is_empty() %}
+                        <a class="button button-light" href="{{ whatsapp_url }}">{% include "whatsapp-icon.html" %} {{ cta_label }}</a>
+                    {% else %}
+                        {% if catalog_anchor > 0 && !catalog.is_empty() %}
+                            <a class="button button-outline" href="#blok-{{ catalog_anchor }}">Lihat katalog <span aria-hidden="true">↓</span></a>
+                        {% endif %}
+                        {% if location_anchor > 0 %}
+                            <a class="button button-light" href="#blok-{{ location_anchor }}">Info pemesanan <span aria-hidden="true">↓</span></a>
+                        {% endif %}
+                    {% endif %}
+                </div>
+            </div>
+            {% if !hero_image.is_empty() %}<img class="hero-photo" src="{{ hero_image }}" alt="{{ title }}" fetchpriority="high" decoding="async">{% endif %}
+        </section>
+        {% when "payment" %}
+        <section class="payment-info" id="blok-{{ loop.index }}">
+            <h2>{{ block.heading.as_deref().unwrap_or("Bayar setelah barang sampai") }}</h2>
+            <p class="copy">{{ block.body.as_deref().unwrap_or("Pesan lewat WhatsApp dan bayar saat barang tiba. Konfirmasi alamat serta biaya pengiriman dengan admin saat memesan.") }}</p>
+        </section>
+        {% when "catalog" %}
+        {% if !catalog.is_empty() %}
+        <section class="section" id="blok-{{ loop.index }}">
+            <h2>{{ block.heading.as_deref().unwrap_or("Katalog pilihan") }}</h2>
+            {% if let Some(body) = block.body %}<p class="copy section-intro">{{ body }}</p>{% endif %}
+            <div class="catalog">
+                {% for product in catalog %}
+                    <article class="product">
+                        {% if !product.image.is_empty() %}<img src="{{ product.image }}" alt="{{ product.name }}" loading="lazy" decoding="async">{% endif %}
+                        <div class="product-copy">
+                            <h3>{{ product.name }}</h3>
+                            {% if !product.description.is_empty() %}<p class="copy">{{ product.description }}</p>{% endif %}
+                            {% if !product.price.is_empty() %}<p class="price"><strong>{{ product.price }}</strong></p>{% endif %}
+                            {% if !product.whatsapp_url.is_empty() %}
+                                <a class="button button-small" href="{{ product.whatsapp_url }}" data-product="{{ product.name }}">{% include "whatsapp-icon.html" %} Tanya produk ini</a>
+                            {% endif %}
+                        </div>
+                    </article>
+                {% endfor %}
+            </div>
+        </section>
+        {% endif %}
+        {% when "gallery" %}
+        {% if !gallery.is_empty() %}
+        <section class="section" id="blok-{{ loop.index }}">
+            <h2>{{ block.heading.as_deref().unwrap_or("Galeri") }}</h2>
+            {% if let Some(body) = block.body %}<p class="copy section-intro">{{ body }}</p>{% endif %}
+            <div class="gallery">
+                {% for image in gallery %}<img src="{{ image }}" alt="Foto furnitur {{ loop.index }} dari {{ brand }}" loading="lazy" decoding="async">{% endfor %}
+            </div>
+        </section>
+        {% endif %}
+        {% when "specs" %}
+        {% if !material.is_empty() || !dimensions.is_empty() || !variants.is_empty() || !shipping.is_empty() || block.body.is_some() %}
+        <section class="section specs" id="blok-{{ loop.index }}">
+            <h2>{{ block.heading.as_deref().unwrap_or("Detail produk") }}</h2>
+            {% if let Some(body) = block.body %}<p class="copy section-intro">{{ body }}</p>{% endif %}
+            <dl>
+                {% if !material.is_empty() %}<div><dt>Bahan</dt><dd>{{ material }}</dd></div>{% endif %}
+                {% if !dimensions.is_empty() %}<div><dt>Ukuran</dt><dd>{{ dimensions }}</dd></div>{% endif %}
+                {% if !variants.is_empty() %}<div><dt>Varian</dt><dd>{{ variants }}</dd></div>{% endif %}
+                {% if !shipping.is_empty() %}<div><dt>Pengiriman</dt><dd>{{ shipping }}</dd></div>{% endif %}
+            </dl>
+        </section>
+        {% endif %}
+        {% when "offer" %}
+        {% if !promo_price.is_empty() || !price.is_empty() || block.body.is_some() %}
+        <section class="section feature" id="blok-{{ loop.index }}">
+            <h2>{{ block.heading.as_deref().unwrap_or("Harga dan penawaran") }}</h2>
+            {% if let Some(body) = block.body %}<p class="copy section-intro">{{ body }}</p>{% endif %}
+            {% include "price.html" %}
+        </section>
+        {% endif %}
+        {% when "testimonial" %}
+        {% if let Some(group) = self.testimonial_group(loop.index0) %}
+        <section class="section testimonials" id="blok-{{ loop.index }}" data-testimonials aria-labelledby="testimonials-{{ loop.index }}">
+            <h2 id="testimonials-{{ loop.index }}">Testimoni</h2>
+            <div class="testimonial-window">
+            <div class="testimonial-track">
+                {% for review in group %}
+                {% if let Some(body) = review.body %}
+                {% if !body.trim().is_empty() %}
+                <figure class="testimonial-card">
+                    {% if !review.example_portrait().is_empty() %}
+                        <img class="testimonial-portrait portrait-{{ review.example_portrait() }}" src="{{ testimonial_assets }}/testimonial-portraits.png" alt="Potret ilustrasi" loading="lazy" width="72" height="72">
+                    {% endif %}
+                    <blockquote class="copy">{{ body }}</blockquote>
+                    {% if let Some(author) = review.heading %}<figcaption>{{ author }}</figcaption>{% endif %}
+                </figure>
+                {% endif %}
+                {% endif %}
+                {% endfor %}
+            </div>
+            </div>
+        </section>
+        {% endif %}
+        {% when "faq" %}
+        {% if let Some(body) = block.body %}
+            {% if faq_anchor == loop.index %}<h2 class="faq-title" id="blok-{{ loop.index }}">Pertanyaan umum</h2>{% endif %}
+            <details class="faq">
+                <summary>{{ block.heading.as_deref().unwrap_or("Informasi pemesanan") }}</summary>
+                <p class="copy">{{ body }}</p>
+            </details>
+        {% endif %}
+        {% when "location" %}
+        <section class="section contact" id="blok-{{ loop.index }}">
+            <div>
+                <h2>{{ block.heading.as_deref().unwrap_or("Lokasi dan pemesanan") }}</h2>
+                {% if let Some(body) = block.body %}<p class="copy">{{ body }}</p>{% endif %}
+            </div>
+            <div class="contact-details">
+                <div>
+                    <h3>Alamat toko</h3>
+                    {% if !address.is_empty() %}<address class="copy">{{ address }}</address>{% else %}<p>Alamat lengkap belum dicantumkan.</p>{% endif %}
+                    {% if !map_url.is_empty() %}<a href="{{ map_url }}" target="_blank" rel="noopener">Buka peta <span aria-hidden="true">↗</span></a>{% endif %}
+                </div>
+                <div>
+                    <h3>WhatsApp pemesanan</h3>
+                    {% if !whatsapp_url.is_empty() %}
+                        {% if !whatsapp_number.is_empty() %}<p>+{{ whatsapp_number }}</p>{% endif %}
+                        <a class="button" href="{{ whatsapp_url }}">{% include "whatsapp-icon.html" %} {{ cta_label }}</a>
+                    {% else %}
+                        <p>Nomor pemesanan belum dicantumkan.</p>
+                    {% endif %}
+                </div>
+            </div>
+        </section>
+        {% when "cta" %}
+        {% if !whatsapp_url.is_empty() %}
+        <section class="section contact" id="blok-{{ loop.index }}">
+            <div>
+                <h2>{{ block.heading.as_deref().unwrap_or("Hubungi kami") }}</h2>
+                {% if let Some(body) = block.body %}<p class="copy">{{ body }}</p>{% endif %}
+                <a class="button" href="{{ whatsapp_url }}">{% include "whatsapp-icon.html" %} {{ cta_label }}</a>
+            </div>
+        </section>
+        {% endif %}
+        {% else %}
+        {% endmatch %}
+    {% endfor %}
+</main>
+<footer class="frame footer"><a href="#atas">{{ brand }}</a></footer>
+{% if !whatsapp_url.is_empty() %}
+    <div class="mobile-order"><a class="button" href="{{ whatsapp_url }}">{% include "whatsapp-icon.html" %} {{ cta_label }}</a></div>
+{% endif %}
+{% if !analytics_slug.is_empty() %}
+<script defer src="/landing-analytics.js" data-landing="{{ analytics_slug }}"></script>
+{% endif %}
+{% if testimonial_anchor > 0 %}<script defer src="{{ testimonial_assets }}/testimonials.js"></script>{% endif %}
+</body>
+</html>
